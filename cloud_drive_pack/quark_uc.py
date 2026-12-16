@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from app.models.task import TaskError
 
-from .http import HttpTransport, requireJson
+from .http import HttpTransport
 from .links import ShareLink
 
 if TYPE_CHECKING:

@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-import hashlib
 import json
-import secrets
 import uuid as uuidlib
 from typing import Any
-from urllib.parse import quote, urlencode
+from urllib.parse import urlencode
 
 from app.models.task import TaskError
 

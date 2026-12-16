@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from app.i18n import N
 from app.models.pack import FeaturePack, TaskParser
@@ -10,7 +9,7 @@ from app.platform.filesystem import toSafeFilename
 
 from .config import cloudDriveConfig
 from .http import HttpTransport
-from .links import (PLATFORM_NAMES, SHARE_PLATFORMS, ShareLink, hostPlatform,
+from .links import (SHARE_PLATFORMS, ShareLink, hostPlatform,
                     parseShareText, shareIdOf)
 from .quark_uc import ResolvedFile
 
@@ -109,37 +108,32 @@ async def resolveShare(transport: HttpTransport, link: ShareLink) -> tuple[str, 
 
 
 def buildTask(options: TaskOptions, title: str, files: list[ResolvedFile]) -> Task:
-    from http_pack.task import HttpTask, HttpTaskStep
+    from .task import buildCloudDriveStep, buildCloudDriveTask
+
     if not files:
         raise TaskError("未解析到可下载文件")
-    task = HttpTask(
-        name=toSafeFilename(title, fallback="cloud_drive"),
-        url=options.url,
-        packId="cloud_drive",
-        outputFolder=options.outputFolder,
-    )
-    if len(files) == 1:
-        f = files[0]
-        task.fileSize = f.size
-        task.addStep(HttpTaskStep(
-            stepIndex=1, url=f.url, fileSize=f.size,
+    task = buildCloudDriveTask(toSafeFilename(title, fallback="cloud_drive"),
+                               options.url, options.outputFolder)
+    def step(index: int, f: ResolvedFile, fileIndex: int | None = None):
+        return buildCloudDriveStep(
+            stepIndex=index, url=f.url, fileSize=f.size,
             headers={**dict(options.headers), **(f.headers or {})},
             clientProfile=options.clientProfile, userAgent=options.userAgent,
             subworkerCount=options.subworkerCount, canUseRangeRequests=f.size > 0,
-        ))
+            fileIndex=fileIndex,
+        )
+    if len(files) == 1:
+        f = files[0]
+        task.fileSize = f.size
+        task.addStep(step(1, f))
         task.name = toSafeFilename(f.name or title, fallback="cloud_drive")
         return task
     task.files = []
     for index, f in enumerate(files, start=1):
-        task.files.append(TaskFile(index=index, relativePath=toSafeFilename(f.name, fallback=f"file_{index}"),
+        task.files.append(TaskFile(index=index,
+                                   relativePath=toSafeFilename(f.name, fallback=f"file_{index}"),
                                    size=f.size))
-        task.addStep(HttpTaskStep(
-            stepIndex=index, fileIndex=index, url=f.url, fileSize=f.size,
-            headers={**dict(options.headers), **(f.headers or {})},
-            clientProfile=options.clientProfile, userAgent=options.userAgent,
-            subworkerCount=options.subworkerCount, canUseRangeRequests=f.size > 0,
-            filePath="",
-        ))
+        task.addStep(step(index, f, index))
     task.fileSize = sum(f.size for f in files)
     return task
 
