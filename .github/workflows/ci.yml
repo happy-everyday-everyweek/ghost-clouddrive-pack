@@ -1,0 +1,40 @@
+name: test-and-pack
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest pytest-asyncio
+      - name: Run pack tests
+        run: python -m pytest tests/cloud_drive_pack -q
+
+  pack:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pack zip
+        run: |
+          mkdir -p dist/packs
+          cd cloud_drive_pack
+          zip -r ../dist/packs/cloud_drive_pack.zip . -x "__pycache__/*" "*.pyc"
+          cd ..
+          sha256sum dist/packs/cloud_drive_pack.zip > dist/packs/cloud_drive_pack.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloud_drive_pack
+          path: dist/packs/cloud_drive_pack.zip

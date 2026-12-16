@@ -1,0 +1,12 @@
+[project]
+name = "ghost-clouddrive-pack"
+version = "0.1.0"
+description = "Ghost-Downloader-3 云盘分享解析 Feature Pack"
+requires-python = ">=3.13"
+license = { text = "AGPL-3.0-or-later" }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+asyncio_mode = "auto"
+testpaths = ["tests/cloud_drive_pack"]
+addopts = "--strict-markers --strict-config"
