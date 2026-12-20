@@ -1,0 +1,10 @@
+{
+  "packs": {
+    "cloud_drive_pack": {
+      "version": "0.1.0",
+      "file": "cloud_drive_pack.zip",
+      "sha256": "73ebd8f91f68b828c4ab51bdf9b9b2dcec23de512442774ae7f1b0603fa3dd8c",
+      "gdMinVersion": "4.6.2"
+    }
+  }
+}
